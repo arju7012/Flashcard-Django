@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile - Flashcard Pomodoro{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-user"></i> User Profile
+                </h4>
+            </div>
+            <div class="card-body">
+                <h5>{{ user.username }}</h5>
+                <p class="text-muted">{{ user.email|default:"No email provided" }}</p>
+                <p>{{ user.bio|default:"No bio available" }}</p>
+                
+                <h6 class="mt-4">Study Statistics</h6>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <h4 class="text-primary">{{ profile.total_pomodoros_completed }}</h4>
+                            <small>Pomodoros Completed</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <h4 class="text-success">{{ profile.total_study_time }}</h4>
+                            <small>Minutes Studied</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <h4 class="text-info">{{ profile.total_cards_studied }}</h4>
+                            <small>Cards Studied</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Study Streak</h6>
+            </div>
+            <div class="card-body text-center">
+                <h2 class="text-warning">{{ profile.streak_days }}</h2>
+                <p>Day{{ profile.streak_days|pluralize }} in a row!</p>
+                {% if profile.last_study_date %}
+                    <small class="text-muted">
+                        Last studied: {{ profile.last_study_date }}
+                    </small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

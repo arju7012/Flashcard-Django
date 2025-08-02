@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Study Session - {{ deck.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Progress Bar -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0">Study Progress</h6>
+                    <span class="badge bg-primary">{{ progress.current }} / {{ progress.total }}</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar study-progress" 
+                         style="width: {% widthratio progress.current progress.total 100 %}%">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flashcard -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-layer-group"></i> {{ deck.name }}
+                    {% if study_session.pomodoro_session %}
+                        <span class="badge bg-success ms-2">
+                            <i class="fas fa-clock"></i> Pomodoro Active
+                        </span>
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="flashcard">
+                    <div id="card-front" class="card-front text-center d-flex align-items-center justify-content-center">
+                        <div>
+                            <h4 class="mb-3">Question</h4>
+                            <p class="lead">{{ card.front }}</p>
+                            <button id="show-answer" class="btn btn-primary btn-lg">
+                                <i class="fas fa-eye"></i> Show Answer
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="card-back" class="card-back text-center d-none">
+                        <div>
+                            <h4 class="mb-3">Answer</h4>
+                            <p class="lead mb-4">{{ card.back }}</p>
+                            
+                            <form method="post" id="study-form">
+                                {% csrf_token %}
+                                <div class="d-grid gap-2">
+                                    <div class="btn-group" role="group">
+                                        <input type="radio" class="btn-check" name="quality" value="1" id="again">
+                                        <label class="btn btn-outline-danger" for="again">
+                                            <i class="fas fa-times"></i> Again
+                                        </label>
+                                        
+                                        <input type="radio" class="btn-check" name="quality" value="2" id="hard">
+                                        <label class="btn btn-outline-warning" for="hard">
+                                            <i class="fas fa-frown"></i> Hard
+                                        </label>
+                                        
+                                        <input type="radio" class="btn-check" name="quality" value="3" id="good">
+                                        <label class="btn btn-outline-success" for="good">
+                                            <i class="fas fa-smile"></i> Good
+                                        </label>
+                                        
+                                        <input type="radio" class="btn-check" name="quality" value="4" id="easy">
+                                        <label class="btn btn-outline-primary" for="easy">
+                                            <i class="fas fa-laugh"></i> Easy
+                                        </label>
+                                    </div>
+                                    
+                                    <button type="submit" class="btn btn-primary btn-lg" disabled id="submit-btn">
+                                        <i class="fas fa-arrow-right"></i> Continue
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="d-flex justify-content-between">
+            <a href="{% url 'cards:deck_detail' deck.pk %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Deck
+            </a>
+            
+            <div class="text-muted">
+                Card {{ progress.current }} of {{ progress.total }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const showAnswerBtn = document.getElementById('show-answer');
+    const cardFront = document.getElementById('card-front');
+    const cardBack = document.getElementById('card-back');
+    const submitBtn = document.getElementById('submit-btn');
+    const qualityInputs = document.querySelectorAll('input[name="quality"]');
+    
+    // Show answer functionality
+    showAnswerBtn.addEventListener('click', function() {
+        cardFront.classList.add('d-none');
+        cardBack.classList.remove('d-none');
+    });
+    
+    // Enable submit button when quality is selected
+    qualityInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            submitBtn.disabled = false;
+        });
+    });
+    
+    // Auto-submit on quality selection (optional)
+    qualityInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            setTimeout(() => {
+                document.getElementById('study-form').submit();
+            }, 500);
+        });
+    });
+});
+</script>
+{% endblock %}

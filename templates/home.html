@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto text-center">
+        <h1 class="display-4 mb-4">
+            <i class="fas fa-brain text-primary"></i>
+            Flashcard Pomodoro
+        </h1>
+        <p class="lead mb-5">
+            Combine the power of spaced repetition with the Pomodoro Technique 
+            for effective and focused learning sessions.
+        </p>
+        
+        {% if user.is_authenticated %}
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card h-100 deck-card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-layer-group fa-3x text-primary mb-3"></i>
+                            <h5 class="card-title">Manage Flashcards</h5>
+                            <p class="card-text">Create and organize your study decks with smart spaced repetition.</p>
+                            <a href="{% url 'cards:deck_list' %}" class="btn btn-primary">
+                                <i class="fas fa-arrow-right"></i> Go to Decks
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card h-100 deck-card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-clock fa-3x text-success mb-3"></i>
+                            <h5 class="card-title">Pomodoro Timer</h5>
+                            <p class="card-text">Focus your study sessions with the proven Pomodoro Technique.</p>
+                            <a href="{% url 'timer:dashboard' %}" class="btn btn-success">
+                                <i class="fas fa-play"></i> Start Timer
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-5">
+                <h3>Quick Stats</h3>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="card stats-card">
+                            <div class="card-body text-center">
+                                <h4>{{ user.userprofile.total_pomodoros_completed }}</h4>
+                                <p class="mb-0">Pomodoros Completed</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card stats-card">
+                            <div class="card-body text-center">
+                                <h4>{{ user.userprofile.total_study_time }}</h4>
+                                <p class="mb-0">Minutes Studied</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card stats-card">
+                            <div class="card-body text-center">
+                                <h4>{{ user.userprofile.streak_days }}</h4>
+                                <p class="mb-0">Day Streak</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="row justify-content-center">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Get Started</h5>
+                            <p class="card-text">Create an account to start your focused learning journey.</p>
+                            <a href="{% url 'accounts:register' %}" class="btn btn-primary me-2">Sign Up</a>
+                            <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary">Login</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-lg-10 mx-auto">
+        <h2 class="text-center mb-4">How It Works</h2>
+        <div class="row g-4">
+            <div class="col-md-4 text-center">
+                <i class="fas fa-plus-circle fa-2x text-primary mb-3"></i>
+                <h5>1. Create Flashcards</h5>
+                <p>Build your study decks with questions and answers. Our spaced repetition algorithm will optimize your review schedule.</p>
+            </div>
+            <div class="col-md-4 text-center">
+                <i class="fas fa-play-circle fa-2x text-success mb-3"></i>
+                <h5>2. Start a Pomodoro</h5>
+                <p>Choose a deck and start a focused 25-minute study session. Take regular breaks to maintain concentration.</p>
+            </div>
+            <div class="col-md-4 text-center">
+                <i class="fas fa-chart-line fa-2x text-info mb-3"></i>
+                <h5>3. Track Progress</h5>
+                <p>Monitor your learning progress with detailed statistics and maintain your study streak.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

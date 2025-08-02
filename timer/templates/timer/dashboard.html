@@ -1,0 +1,364 @@
+{% extends 'base.html' %}
+
+{% block title %}Pomodoro Timer - Flashcard Pomodoro{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Timer Section -->
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-clock"></i> Pomodoro Timer
+                </h4>
+            </div>
+            <div class="card-body text-center">
+                {% if active_session %}
+                    <div class="session-active p-4 rounded mb-3">
+                        <!-- Add this hidden CSRF token for the control buttons -->
+                        <form style="display: none;">
+                            {% csrf_token %}
+                        </form>
+                        
+                        <div class="pomodoro-timer mb-3" id="timer-display">
+                            <span id="time-remaining">{{ active_session.get_remaining_time|time:"i:s" }}</span>
+                        </div>
+                        
+                        <h5 class="mb-3">
+                            {{ active_session.get_session_type_display }} Session
+                            {% if active_session.study_deck %}
+                                <br><small class="text-muted">Studying: {{ active_session.study_deck.name }}</small>
+                            {% endif %}
+                        </h5>
+                        
+                        <div class="btn-group" role="group">
+                            {% if active_session.status == 'active' %}
+                                <button class="btn btn-warning" onclick="controlSession('pause')">
+                                    <i class="fas fa-pause"></i> Pause
+                                </button>
+                            {% else %}
+                                <button class="btn btn-success" onclick="controlSession('resume')">
+                                    <i class="fas fa-play"></i> Resume
+                                </button>
+                            {% endif %}
+                            
+                            <button class="btn btn-primary" onclick="controlSession('complete')">
+                                <i class="fas fa-check"></i> Complete
+                            </button>
+                            
+                            <button class="btn btn-danger" onclick="controlSession('cancel')">
+                                <i class="fas fa-stop"></i> Cancel
+                            </button>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="p-4">
+                        <div class="pomodoro-timer mb-4 text-muted">25:00</div>
+                        
+                        <form id="start-session-form">
+                            {% csrf_token %}
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label for="session-type" class="form-label">Session Type</label>
+                                    <select class="form-select" id="session-type" name="session_type">
+                                        <option value="work">Work ({{ default_pattern.work_duration }} min)</option>
+                                        <option value="short_break">Short Break ({{ default_pattern.short_break_duration }} min)</option>
+                                        <option value="long_break">Long Break ({{ default_pattern.long_break_duration }} min)</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="study-deck" class="form-label">Study Deck (Optional)</label>
+                                    <select class="form-select" id="study-deck" name="deck_id">
+                                        <option value="">No specific deck</option>
+                                        {% for deck in decks %}
+                                            <option value="{{ deck.pk }}">{{ deck.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-play"></i> Start Session
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Quick Study Access -->
+        {% if decks %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-layer-group"></i> Quick Study Access</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for deck in decks %}
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">{{ deck.name }}</h6>
+                                        <p class="card-text small text-muted">
+                                            {{ deck.get_cards_due_for_review.count }} due, 
+                                            {{ deck.get_new_cards.count }} new
+                                        </p>
+                                        <div class="btn-group w-100" role="group">
+                                            <a href="{% url 'cards:study_session' deck.pk %}" class="btn btn-sm btn-outline-primary">
+                                                Study
+                                            </a>
+                                            <button class="btn btn-sm btn-primary start-pomodoro-study" data-deck-id="{{ deck.pk }}">
+                                                Pomodoro
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- Stats Sidebar -->
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Today's Progress</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h3 class="text-primary">{{ today_stats.pomodoros_completed }}</h3>
+                        <small>Pomodoros</small>
+                    </div>
+                    <div class="col-6">
+                        <h3 class="text-success">{{ today_stats.total_work_time }}</h3>
+                        <small>Minutes</small>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between">
+                        <small>Daily Goal</small>
+                        <small>{{ today_stats.pomodoros_completed }}/{{ today_stats.daily_pomodoro_goal }}</small>
+                    </div>
+                    <div class="progress mt-1">
+                        <div class="progress-bar" style="width: {% widthratio today_stats.pomodoros_completed today_stats.daily_pomodoro_goal 100 %}%"></div>
+                    </div>
+                </div>
+                
+                {% if today_stats.goal_achieved %}
+                    <div class="alert alert-success mt-3 mb-0">
+                        <i class="fas fa-trophy"></i> Goal achieved! 🎉
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Recent Sessions -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Recent Sessions</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <!-- This would show recent completed sessions -->
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between">
+                            <small>Work Session</small>
+                            <small class="text-muted">2 hours ago</small>
+                        </div>
+                        <small class="text-muted">25 minutes • JavaScript Deck</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let activeSessionId = {% if active_session %}{{ active_session.pk }}{% else %}null{% endif %};
+let timerInterval;
+
+// Get CSRF token
+function getCSRFToken() {
+    const token = document.querySelector('[name=csrfmiddlewaretoken]');
+    return token ? token.value : '';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Start timer if there's an active session
+    if (activeSessionId) {
+        startTimerDisplay();
+    }
+    
+    // Handle session start form
+    const startForm = document.getElementById('start-session-form');
+    if (startForm) {
+        startForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            startSession();
+        });
+    }
+    
+    // Handle pomodoro study buttons
+    document.querySelectorAll('.start-pomodoro-study').forEach(button => {
+        button.addEventListener('click', function() {
+            const deckId = this.dataset.deckId;
+            startSessionWithDeck(deckId);
+        });
+    });
+});
+
+function startSession() {
+    const formData = new FormData(document.getElementById('start-session-form'));
+    const sessionType = formData.get('session_type');
+    const deckId = formData.get('deck_id');
+    
+    // Get duration based on session type
+    const durations = {
+        'work': {{ default_pattern.work_duration }},
+        'short_break': {{ default_pattern.short_break_duration }},
+        'long_break': {{ default_pattern.long_break_duration }}
+    };
+    
+    const data = {
+        session_type: sessionType,
+        duration: durations[sessionType],
+        deck_id: deckId || null
+    };
+    
+    fetch('{% url "timer:start_session" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            activeSessionId = data.session_id;
+            location.reload();
+        } else {
+            console.error('Error starting session:', data.error);
+            alert('Error starting session: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Network error:', error);
+        alert('Network error occurred');
+    });
+}
+
+function startSessionWithDeck(deckId) {
+    const data = {
+        session_type: 'work',
+        duration: {{ default_pattern.work_duration }},
+        deck_id: deckId
+    };
+    
+    fetch('{% url "timer:start_session" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = `/cards/deck/${deckId}/study/`;
+        } else {
+            console.error('Error:', data.error);
+            alert('Error starting session');
+        }
+    })
+    .catch(error => {
+        console.error('Network error:', error);
+        alert('Network error occurred');
+    });
+}
+
+function controlSession(action) {
+    console.log('Control session called with action:', action, 'Session ID:', activeSessionId);
+    
+    if (!activeSessionId) {
+        alert('No active session found');
+        return;
+    }
+    
+    const csrfToken = getCSRFToken();
+    if (!csrfToken) {
+        alert('CSRF token not found');
+        return;
+    }
+    
+    fetch(`/timer/session/${activeSessionId}/control/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({action: action})
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        return response.json();
+    })
+    .then(data => {
+        console.log('Response data:', data);
+        if (data.success) {
+            if (action === 'complete' || action === 'cancel') {
+                alert(`Session ${action}d successfully!`);
+                location.reload();
+            } else {
+                alert(`Session ${action}d!`);
+                location.reload();
+            }
+        } else {
+            alert('Error controlling session');
+        }
+    })
+    .catch(error => {
+        console.error('Control session error:', error);
+        alert('Network error occurred while controlling session');
+    });
+}
+
+function startTimerDisplay() {
+    timerInterval = setInterval(updateTimer, 1000);
+}
+
+function updateTimer() {
+    if (!activeSessionId) return;
+    
+    fetch(`/timer/session/${activeSessionId}/status/`)
+    .then(response => response.json())
+    .then(data => {
+        const display = document.getElementById('time-remaining');
+        if (display) {
+            const minutes = Math.floor(data.remaining_time / 60);
+            const seconds = data.remaining_time % 60;
+            display.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            if (data.remaining_time <= 0) {
+                clearInterval(timerInterval);
+                alert('Session completed!');
+                location.reload();
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Timer update error:', error);
+    });
+}
+</script>
+{% endblock %}
